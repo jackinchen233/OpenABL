@@ -54,20 +54,9 @@ microui() {
 
 edk2() {
   fetch build/edk2 "$EDK2_URL" "refs/tags/$EDK2_TAG:refs/tags/$EDK2_TAG" "$EDK2_COMMIT"
-  local stamp
-  stamp="$EDK2_COMMIT $(git hash-object "$PATCH") $( (find "$FILES" -type f | sort; find "$FILES" -type f | sort | xargs git hash-object) | git hash-object --stdin)"
-  if [ "$(cat build/edk2/.git/openabl-patch 2> /dev/null)" = "$stamp" ]; then
-    return
-  fi
-  echo "fetch: applying $PATCH to Qualcomm's $EDK2_TAG"
-  rm -f build/edk2/.git/openabl-patch
-  git -C build/edk2 checkout -q -f --detach "$EDK2_COMMIT"
-  local keep=()
-  for p in "${BUILD_PRODUCTS[@]}"; do keep+=(-e "$p"); done
-  git -C build/edk2 clean -q -f -d -x "${keep[@]}"
+  git -C build/edk2 checkout "$EDK2_COMMIT"
   git -C build/edk2 apply --whitespace=nowarn "$PWD/$PATCH"
   cp -R "$FILES/." build/edk2/QcomModulePkg/
-  echo "$stamp" > build/edk2/.git/openabl-patch
 }
 
 qtestsign() {
