@@ -2146,7 +2146,8 @@ index 8904640..3e01979 100644
 +	-D TARGET_SOC_SM6115=$(TARGET_SOC_SM6115) \
  	-D DDR_SUPPORTS_SCT_CONFIG=$(DDR_SUPPORTS_SCT_CONFIG) \
  	-j build_modulepkg.log $*
- diff --git a/QcomModulePkg/QcomModulePkg.fdf b/QcomModulePkg/QcomModulePkg.fdf
+  
+diff --git a/QcomModulePkg/QcomModulePkg.fdf b/QcomModulePkg/QcomModulePkg.fdf
 --- a/QcomModulePkg/QcomModulePkg.fdf
 +++ b/QcomModulePkg/QcomModulePkg.fdf
 @@ -58,6 +58,6 @@
