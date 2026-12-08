@@ -56,7 +56,8 @@ edk2() {
   fetch build/edk2 "$EDK2_URL" "refs/tags/$EDK2_TAG:refs/tags/$EDK2_TAG" "$EDK2_COMMIT"
   git -C build/edk2 checkout -q aef4e86
   git -C build/edk2 apply --whitespace=nowarn "$PWD/Abl/openabl.patch"
-  git -C build/edk2 apply --whitespace=nowarn "$PWD/Abl/my.patch"
+  cp "$PWD/Abl/my.patch" build/edk2/
+  ( cd build/edk2 && patch -p1 --forward < my.patch )
   cp -R "$FILES/." build/edk2/QcomModulePkg/
 }
 
