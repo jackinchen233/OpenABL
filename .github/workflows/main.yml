@@ -1,3 +1,7 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Manual build for sm8250: install Docker, run ./build.sh sm8250,
+# locate the .fd file and QcomModulePkg directory, package them into
+# a single tarball uploaded as a workflow artifact.
 name: Build sm8250 (manual)
 
 on:
@@ -11,9 +15,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
+      # No ref pinned -> checks out the default branch at its newest commit.
+      # workflow_dispatch resolves github.ref to the branch you ran it from,
+      # so each run builds the latest HEAD.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          fetch-depth: 1
+          ref: ${{ github.ref }}
 
       - name: Install Docker (idempotent)
         run: |
