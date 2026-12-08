@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Manual build for sm8250: install Docker, run ./build.sh sm8250,
-# locate the .fd file and QcomModulePkg directory, package them into
-# a single tarball uploaded as a workflow artifact.
+# Manual build for sm8250: install Docker, git clone OpenABL (latest commit),
+# run ./build.sh sm8250, locate the .fd file and QcomModulePkg directory,
+# package them into a single tarball uploaded as a workflow artifact.
 name: Build sm8250 (manual)
 
 on:
@@ -14,16 +14,9 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 240
+    env:
+      REPO_URL: https://github.com/jackinchen233/OpenABL
     steps:
-      # No ref pinned -> checks out the default branch at its newest commit.
-      # workflow_dispatch resolves github.ref to the branch you ran it from,
-      # so each run builds the latest HEAD.
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-          fetch-depth: 1
-          ref: ${{ github.ref }}
-
       - name: Install Docker (idempotent)
         run: |
           if ! command -v docker >/dev/null 2>&1; then
@@ -32,6 +25,15 @@ jobs:
           fi
           sudo systemctl start docker || true
           docker --version
+
+      # Set up the environment first, then clone the repo straight into the
+      # (empty) workspace so ./build.sh and ./*.fd paths line up with the rest
+      # of the steps. --depth 1 -> newest commit of the default branch.
+      - name: Clone OpenABL
+        run: |
+          git clone --depth 1 "$REPO_URL" .
+          echo "HEAD=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          git log -1 --oneline
 
       - name: Build sm8250
         run: ./build.sh sm8250
@@ -43,11 +45,11 @@ jobs:
         run: |
           mapfile -t fd_files < <(
             find . -type f -name '*.fd' \
-              -not -path './.git/*' -not -path '*/.git/*' | sort
+              -not -path './.git/*' | sort
           )
           mapfile -t pkg_dirs < <(
             find . -maxdepth 6 -type d -name QcomModulePkg \
-              -not -path './.git/*' -not -path '*/.git/*' | sort
+              -not -path './.git/*' | sort
           )
 
           {
