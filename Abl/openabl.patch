@@ -2146,18 +2146,3 @@ index 8904640..3e01979 100644
 +	-D TARGET_SOC_SM6115=$(TARGET_SOC_SM6115) \
  	-D DDR_SUPPORTS_SCT_CONFIG=$(DDR_SUPPORTS_SCT_CONFIG) \
  	-j build_modulepkg.log $*
-  
-diff --git a/QcomModulePkg/QcomModulePkg.fdf b/QcomModulePkg/QcomModulePkg.fdf
---- a/QcomModulePkg/QcomModulePkg.fdf
-+++ b/QcomModulePkg/QcomModulePkg.fdf
-@@ -58,6 +58,6 @@
--BaseAddress   = 0x80200000|gEmbeddedTokenSpaceGuid.PcdEmbeddedFdBaseAddress  #The base address of the FLASH Device.
-+BaseAddress   = 0xCE000000|gEmbeddedTokenSpaceGuid.PcdEmbeddedFdBaseAddress  #The base address of the FLASH Device.
- # OpenABL: 512 KiB on every chip; abl_a/abl_b are 1 MiB on every device.
--Size          = 0x00080000|gEmbeddedTokenSpaceGuid.PcdEmbeddedFdSize         #The size in bytes of the FLASH Device
-+Size          = 0x02000000|gEmbeddedTokenSpaceGuid.PcdEmbeddedFdSize         #The size in bytes of the FLASH Device
- ErasePolarity = 1
--BlockSize     = 0x200
--NumBlocks     = 0x400
-+BlockSize     = 0x1000
-+NumBlocks     = 0x2000
