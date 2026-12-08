@@ -1,0 +1,108 @@
+name: Build sm8250 (manual)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install Docker (idempotent)
+        run: |
+          if ! command -v docker >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y docker.io
+          fi
+          sudo systemctl start docker || true
+          docker --version
+
+      - name: Build sm8250
+        run: ./build.sh sm8250
+
+      # Locate the artifacts by name; the exact output layout may change,
+      # so search the whole tree and print what we found to the summary.
+      - name: Locate artifacts
+        id: find
+        run: |
+          mapfile -t fd_files < <(
+            find . -type f -name '*.fd' \
+              -not -path './.git/*' -not -path '*/.git/*' | sort
+          )
+          mapfile -t pkg_dirs < <(
+            find . -maxdepth 6 -type d -name QcomModulePkg \
+              -not -path './.git/*' -not -path '*/.git/*' | sort
+          )
+
+          {
+            echo "### Found .fd files (${#fd_files[@]})"
+            if [ "${#fd_files[@]}" -gt 0 ]; then
+              echo '```'
+              printf '%s\n' "${fd_files[@]}"
+              echo '```'
+            fi
+            echo
+            echo "### Found QcomModulePkg dirs (${#pkg_dirs[@]})"
+            if [ "${#pkg_dirs[@]}" -gt 0 ]; then
+              echo '```'
+              printf '%s\n' "${pkg_dirs[@]}"
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "${#fd_files[@]}" -eq 0 ]; then
+            echo "No .fd produced by ./build.sh sm8250" >&2
+            exit 1
+          fi
+          if [ "${#pkg_dirs[@]}" -eq 0 ]; then
+            echo "No QcomModulePkg directory found" >&2
+            exit 1
+          fi
+
+          # Persist the raw lists so the package step can consume them.
+          printf '%s\n' "${fd_files[@]}" > "$RUNNER_TEMP/fd.list"
+          printf '%s\n' "${pkg_dirs[@]}" > "$RUNNER_TEMP/pkg.list"
+
+      - name: Package
+        run: |
+          base="openabl-sm8250-$(git rev-parse --short HEAD)-$GITHUB_RUN_NUMBER"
+          mkdir -p dist "$base"
+
+          # Prefer an fd whose name mentions abl / sm8250; fall back to first.
+          chosen=$(
+            grep -Ei 'abl|sm8250|uefi' "$RUNNER_TEMP/fd.list" | head -n1 || true
+          )
+          [ -n "$chosen" ] || chosen=$(head -n1 "$RUNNER_TEMP/fd.list")
+          cp "$chosen" "$base/"
+          echo "Chose fd: $chosen" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          # Prefer the QcomModulePkg under build/edk2; fall back to first.
+          pkg=$(
+            grep -E 'build/edk2(/|$)|external/edk2(/|$)' "$RUNNER_TEMP/pkg.list" \
+              | head -n1 || true
+          )
+          [ -n "$pkg" ] || pkg=$(head -n1 "$RUNNER_TEMP/pkg.list")
+          cp -R "$pkg" "$base/QcomModulePkg"
+          echo "Chose QcomModulePkg: $pkg" | tee -a "$GITHUB_STEP_SUMMARY"
+
+          tar -czf "dist/$base.tar.gz" "$base"
+          rm -rf "$base"
+
+          {
+            echo "### Artifacts"
+            ls -lh dist/
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: openabl-sm8250
+          path: dist/
+          retention-days: 14
+          compression-level: 6
